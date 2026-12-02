@@ -1,4 +1,5 @@
-# GPS Tracker Map – deployed with Vercel
+# GPS Tracker Map – deployed with Vercel 
+**Live demo:** https://gps-map-app-rose.vercel.app
 
 Assignment 13 – *Deploy your app* (IoT for Beginners, lesson "Visualize location data").
 
@@ -51,3 +52,4 @@ vercel dev
 The key no longer appears in the repository, but map tiles are requested by the browser with the key,
 so it is still visible at runtime. To limit misuse, the key is restricted in the MapTiler dashboard to
 the Vercel domain (Allowed HTTP origins).
+
