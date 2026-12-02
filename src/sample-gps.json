@@ -1,0 +1,10 @@
+[
+  { "device": "sample", "gps": { "lat": 10.7769, "lon": 106.7009 } },
+  { "device": "sample", "gps": { "lat": 10.7798, "lon": 106.6990 } },
+  { "device": "sample", "gps": { "lat": 10.7827, "lon": 106.6958 } },
+  { "device": "sample", "gps": { "lat": 10.7861, "lon": 106.6925 } },
+  { "device": "sample", "gps": { "lat": 10.7893, "lon": 106.6889 } },
+  { "device": "sample", "gps": { "lat": 10.7925, "lon": 106.6851 } },
+  { "device": "sample", "gps": { "lat": 10.7958, "lon": 106.6815 } },
+  { "device": "sample", "gps": { "lat": 10.7992, "lon": 106.6779 } }
+]

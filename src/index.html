@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>GPS Tracker Map</title>
+
+    <!-- Leaflet (open-source map library) -->
+    <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+    <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+
+    <style>
+        html, body { margin: 0; height: 100%; font-family: Segoe UI, Arial, sans-serif; }
+        #myMap { width: 100%; height: 100vh; }
+        #status { position: absolute; top: 10px; left: 55px; z-index: 1000;
+                  background: rgba(255,255,255,.9); padding: 6px 10px; border-radius: 4px; font-size: 14px; }
+    </style>
+</head>
+<body onload="init()">
+    <div id="status">Loading...</div>
+    <div id="myMap"></div>
+
+    <script>
+        // The MapTiler API key is NOT written in this file.
+        // It is stored as an Environment Variable (MAPTILER_KEY) of the Vercel project
+        // and is read at runtime through the serverless function /api/config.
+
+        function setStatus(text) {
+            document.getElementById("status").innerText = text;
+        }
+
+        async function init() {
+            // 1. Ask our own backend (Vercel serverless function) for the configuration
+            const response = await fetch("/api/config");
+            if (!response.ok) {
+                setStatus("Could not load configuration from /api/config");
+                return;
+            }
+            const config = await response.json();
+            if (!config.mapKey) {
+                setStatus("MAPTILER_KEY is missing in the Vercel environment variables");
+                return;
+            }
+
+            // 2. Create the map. Leaflet uses [latitude, longitude] - Ho Chi Minh City
+            const map = L.map("myMap").setView([10.7769, 106.7009], 12);
+
+            // Map tiles from MapTiler, authenticated with the key from the cloud
+            L.tileLayer("https://api.maptiler.com/maps/streets-v2/{z}/{x}/{y}.png?key=" + config.mapKey, {
+                tileSize: 512,
+                zoomOffset: -1,
+                maxZoom: 19,
+                attribution: '&copy; <a href="https://www.maptiler.com/copyright/">MapTiler</a> ' +
+                             '&copy; <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>'
+            }).addTo(map);
+
+            // 3. Load the GPS readings and convert them to GeoJSON
+            const readings = await loadGpsReadings(config);
+            const geojson = {
+                type: "FeatureCollection",
+                features: readings.map(gps => ({
+                    type: "Feature",
+                    // GeoJSON order is [longitude, latitude]
+                    geometry: { type: "Point",
+                                coordinates: [parseFloat(gps.gps.lon), parseFloat(gps.gps.lat)] },
+                    properties: {}
+                }))
+            };
+
+            // 4. Draw one bubble (circle marker) per GPS point
+            const layer = L.geoJSON(geojson, {
+                pointToLayer: (feature, latlng) => L.circleMarker(latlng, {
+                    radius: 7, color: "#1f5fbf", fillColor: "#3b82f6", fillOpacity: 0.7, weight: 1
+                })
+            }).addTo(map);
+
+            if (readings.length > 0) map.fitBounds(layer.getBounds(), { padding: [40, 40] });
+            setStatus(readings.length + " GPS point(s) loaded (" + config.source + ")");
+        }
+
+        async function loadGpsReadings(config) {
+            // a) Azure Blob Storage container (format from the lesson: one JSON blob per reading)
+            if (config.storageAccount) {
+                const listUrl = "https://" + config.storageAccount + ".blob.core.windows.net/" +
+                                config.container + "/?restype=container&comp=list";
+                const xmlText = await (await fetch(listUrl)).text();
+                const xml = new window.DOMParser().parseFromString(xmlText, "text/xml");
+                const blobUrls = Array.from(xml.querySelectorAll("Url")).map(u => u.textContent);
+                config.source = "blob storage";
+                return Promise.all(blobUrls.map(url => fetch(url).then(r => r.json())));
+            }
+            // b) Otherwise: sample test readings in the same format
+            config.source = "sample data";
+            return (await fetch("sample-gps.json")).json();
+        }
+    </script>
+</body>
+</html>
